@@ -1,0 +1,179 @@
+@model Nop.Plugin.Widgets.ProductQnA.Components.Models.ProductQnAModel
+
+@{
+    var qnaUid = "qna-" + Model.ProductId + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+}
+
+<!-- ÜRÜN DETAY SAYFASINDA GÖRÜNECEK TETİKLEYİCİ BUTON (Yorum yaz renginde) -->
+<div style="margin-top: 25px; margin-bottom: 10px; clear: both;">
+    <button type="button" class="qnaMainToggleBtn" style="background: none; border: none; color: #007bff; font-weight: bold; font-size: 15px; text-decoration: underline; cursor: pointer; padding: 0;">
+        Ürün Soru & Cevapları (@Model.QuestionCount)
+    </button>
+</div>
+
+<!-- BUTONA BASILINCA AÇILACAK OLAN ANA İÇERİK KUTUSU (Başlangıçta Gizli) -->
+<div class="product-qna product-qna-panel" data-qna-uid="@qnaUid" style="display: none; margin-top: 10px; padding: 15px; background: #fff; border: 1px solid #ddd; border-radius: 6px;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+        <div style="font-size: 16px; font-weight: bold; color: #272727; margin: 0;">
+           <strong>@T("Widgets.ProductQnA.Public.Title")</strong> <span>(@Model.QuestionCount)</span>
+        </div>
+
+        <div style="position: relative; flex: 1; max-width: 350px; min-width: 200px;">
+            <input type="text" class="qnaSearchInput" placeholder="Satıcı Sorularında Ara" style="width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px;" />
+        </div>
+
+        <div>
+            <select class="qnaSortOrder" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; background-color: #fff; font-size: 13px;">
+                <option value="newest" selected="@(Model.SortOrder != "oldest")">En Yeni Tarih</option>
+                <option value="oldest" selected="@(Model.SortOrder == "oldest")">En Eski Tarih</option>
+            </select>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 15px; position: relative; z-index: 999;">
+        <button type="button" class="qnaToggleBtn" data-ask-text="@T("Widgets.ProductQnA.Public.AskButton")" data-cancel-text="Vazgeç" style="background: none; border: none; color: #007bff; font-weight: bold; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 0;">
+            @T("Widgets.ProductQnA.Public.AskButton")
+        </button>
+
+        <div class="qnaFormDiv" style="display: none; margin-top: 10px; margin-bottom: 15px; padding: 15px; background: #ffffff; border: 2px solid #007bff; border-radius: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <input type="hidden" class="qnaProductId" value="@Model.ProductId" />
+            <div style="margin-bottom: 10px;">
+                <textarea class="qnaText" rows="3" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; box-sizing: border-box;" placeholder="@T("Widgets.ProductQnA.Public.Placeholder")"></textarea>
+            </div>
+            <div>
+                <button type="button" class="qnaSendBtn" style="padding: 10px 20px; background: #007bff; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px;">
+                    @T("Widgets.ProductQnA.Public.SubmitButton")
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        @if (Model.Questions != null && Model.Questions.Any())
+        {
+            foreach (var qna in Model.Questions)
+            {
+                <div class="qna-item-row" style="margin-bottom: 10px; background: #f9f9f9; padding: 12px; border-radius: 6px; border-left: 3px solid #007bff; display: none;">
+                    <div style="font-weight: bold; margin-bottom: 5px;" class="qna-soru-metni">@qna.QuestionText</div>
+                    @if (!string.IsNullOrEmpty(qna.AnswerText))
+                    {
+                        <div style="color: #6e6d6d; border-top: 1px solid #eaeaea; padding-top: 5px;" class="qna-cevap-metni">
+                            <strong>Yanıt:</strong> @qna.AnswerText
+                        </div>
+                    }
+                </div>
+            }
+
+            <div style="margin-bottom: 10px;">
+                <button type="button" class="qnaListToggleBtn" style="background: none; border: none; color: #007bff; font-weight: bold; text-decoration: underline; cursor: pointer; padding: 0;">
+                    Tüm Soruları Göster
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<script>
+    if (!window.__qnaHandlersBound) {
+        window.__qnaHandlersBound = true;
+
+        // Stok durumunu gri renge çevir
+        $('.stock, .availability').css('color', '#6c757d');
+
+        // Ana butona basınca altındaki panelin açılıp kapanması
+        $(document).on('click', '.qnaMainToggleBtn', function (e) {
+            e.preventDefault();
+            var $panel = $(this).parent().next('.product-qna-panel');
+            $panel.slideToggle('fast');
+        });
+
+        $(document).on('click', '.qnaToggleBtn', function () {
+            var $wrapper = $(this).closest('.product-qna');
+            var $form = $wrapper.find('.qnaFormDiv');
+            var $btn = $(this);
+
+            if ($form.is(':visible')) {
+                $form.hide();
+                $btn.text($btn.data('ask-text'));
+            } else {
+                $form.show();
+                $btn.text($btn.data('cancel-text'));
+            }
+        });
+
+        $(document).on('click', '.qnaListToggleBtn', function () {
+            var $wrapper = $(this).closest('.product-qna');
+            var $items = $wrapper.find('.qna-item-row');
+            var $btn = $(this);
+            var isHidden = $items.first().css('display') === 'none';
+
+            $items.css('display', isHidden ? 'block' : 'none');
+            $btn.text(isHidden ? 'Soruları Kapat' : 'Tüm Soruları Göster');
+        });
+
+        $(document).on('click', '.qnaSendBtn', function (e) {
+            e.preventDefault();
+            var $wrapper = $(this).closest('.product-qna');
+            var productId = $wrapper.find('.qnaProductId').val();
+            var text = $wrapper.find('.qnaText').val().trim();
+            var $btn = $(this);
+
+            if (!text) {
+                alert('@T("Widgets.ProductQnA.Public.EmptyQuestion")');
+                return;
+            }
+
+            $btn.prop('disabled', true);
+
+            $.ajax({
+                cache: false,
+                type: 'POST',
+                url: '/ProductQnA/Ask',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    productId: parseInt(productId),
+                    questionText: text
+                }),
+                success: function (data) {
+                    if (data.success) {
+                        alert('@T("Widgets.ProductQnA.Public.Success")');
+                        window.location.reload();
+                    } else {
+                        alert(data.message || '@T("Widgets.ProductQnA.Public.Error")');
+                    }
+                },
+                error: function () {
+                    alert('@T("Widgets.ProductQnA.Public.ConnectionError")');
+                },
+                complete: function () {
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
+
+        $(document).on('input', '.qnaSearchInput', function () {
+            var $wrapper = $(this).closest('.product-qna');
+            var searchTerm = $(this).val().toLowerCase().trim();
+
+            $wrapper.find('.qna-item-row').each(function () {
+                var $item = $(this);
+                var soru = $item.find('.qna-soru-metni').text().toLowerCase();
+                var cevap = $item.find('.qna-cevap-metni').text().toLowerCase();
+
+                if (searchTerm === '' || soru.includes(searchTerm) || cevap.includes(searchTerm)) {
+                    $item.show();
+                } else {
+                    $item.hide();
+                }
+            });
+        });
+
+        $(document).on('change', '.qnaSortOrder', function () {
+            var selectedOrderBy = $(this).val();
+            var currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('orderBy', selectedOrderBy);
+            window.location.href = currentUrl.toString();
+        });
+    }
+</script>

@@ -1,0 +1,11 @@
+{
+  "Group": "Widgets",
+  "FriendlyName": "Product Q&A (Ürün Soru-Cevap)",
+  "SystemName": "Widgets.ProductQnA",
+  "Version": "1.00",
+  "SupportedVersions": [ "4.50" ],
+  "Author": "Berkut",
+  "DisplayOrder": 1,
+  "FileName": "Nop.Plugin.Widgets.ProductQnA.dll",
+  "Description": "Ürün detay sayfasında, yorumların yanına soru-cevap bölümü ekler."
+}

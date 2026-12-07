@@ -1,0 +1,285 @@
+@model ProductQuestionSearchModel
+
+@{
+    ViewBag.PageTitle = T("Widgets.ProductQnA.Admin.List.PageTitle").Text;
+}
+
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("Widgets.ProductQnA.Admin.List.PageTitle")
+    </h1>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div class="row search-row opened" data-hideAttribute="ProductQuestionsSearchBlock">
+                            <div class="search-text">@T("Widgets.ProductQnA.Admin.Search")</div>
+                            <div class="icon-search"><i class="fas fa-search" aria-hidden="true"></i></div>
+                            <div class="icon-collapse"><i class="far fa-angle-up" aria-hidden="true"></i></div>
+                        </div>
+
+                        <div class="search-body">
+                            <div class="row">
+                                <div class="col-md-5">
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="CreatedOnFrom" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="CreatedOnFrom" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="CreatedOnTo" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="CreatedOnTo" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="SearchText" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="SearchText" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-7">
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="SearchApprovedId" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-select asp-for="SearchApprovedId" asp-items="Model.AvailableApprovedOptions" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="SearchAnsweredId" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-select asp-for="SearchAnsweredId" asp-items="Model.AvailableAnsweredOptions" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="text-center col-12">
+                                    <button type="button" id="search-questions" class="btn btn-primary btn-search">
+                                        <i class="fas fa-search" aria-hidden="true"></i>
+                                        @T("Widgets.ProductQnA.Admin.Search")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-default">
+                    <div class="card-body">
+                        @await Html.PartialAsync("~/Areas/Admin/Views/Shared/Table.cshtml", new DataTablesModel
+                        {
+                            Name = "questions-grid",
+                            UrlRead = new DataUrl("List", "ProductQuestionAdmin", null),
+                            SearchButtonId = "search-questions",
+                            Length = Model.PageSize,
+                            LengthMenu = Model.AvailablePageSizes,
+                            Filters = new List<FilterParameter>
+                            {
+                                new FilterParameter(nameof(Model.CreatedOnFrom)),
+                                new FilterParameter(nameof(Model.CreatedOnTo)),
+                                new FilterParameter(nameof(Model.SearchText)),
+                                new FilterParameter(nameof(Model.SearchApprovedId)),
+                                new FilterParameter(nameof(Model.SearchAnsweredId))
+                            },
+                            ColumnCollection = new List<ColumnProperty>
+                            {
+                                new ColumnProperty(nameof(ProductQuestionModel.ProductName))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Product").Text,
+                                    Width = "180"
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.CustomerInfo))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Customer").Text,
+                                    Width = "150"
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.QuestionText))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Question").Text,
+                                    Encode = false
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.AnswerText))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Answer").Text,
+                                    Encode = false,
+                                    Render = new RenderCustom("renderAnswer")
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.IsApproved))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.IsApproved").Text,
+                                    Width = "90",
+                                    ClassName = NopColumnClassDefaults.CenterAll,
+                                    Render = new RenderBoolean()
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.CreatedOn))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.CreatedOn").Text,
+                                    Width = "140",
+                                    Render = new RenderDate()
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.Id))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Actions").Text,
+                                    Width = "180",
+                                    ClassName = NopColumnClassDefaults.Button,
+                                    Render = new RenderCustom("renderActions")
+                                }
+                            }
+                        })
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Cevaplama Modali -->
+<div class="modal fade" id="answerModal" tabindex="-1" role="dialog" aria-labelledby="answerModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="answerModalLabel">@T("Widgets.ProductQnA.Admin.Answer")</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="answer-question-id" />
+                <div class="form-group">
+                    <label for="answer-text-input">@T("Widgets.ProductQnA.Admin.Fields.Answer")</label>
+                    <textarea id="answer-text-input" class="form-control" rows="4"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">@T("Admin.Common.Cancel")</button>
+                <button type="button" class="btn btn-primary" id="save-answer-btn">@T("Admin.Common.Save")</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script asp-location="Footer">
+    var qnaResources = {
+        notAnswered: '@T("Widgets.ProductQnA.Admin.NotAnswered")',
+        approve: '@T("Widgets.ProductQnA.Admin.Approve")',
+        reject: '@T("Widgets.ProductQnA.Admin.Reject")',
+        rejectConfirm: '@T("Widgets.ProductQnA.Admin.Reject.Confirm")',
+        answerText: '@T("Widgets.ProductQnA.Admin.Answer")',
+        deleteText: '@T("Widgets.ProductQnA.Admin.Delete")',
+        deleteConfirm: '@T("Widgets.ProductQnA.Admin.Delete.Confirm")',
+        waitingVendor: '@T("Widgets.ProductQnA.Admin.WaitingVendor")',
+        failed: '@T("Widgets.ProductQnA.Admin.Failed")'
+    };
+
+    function renderAnswer(data, type, row, meta) {
+        if (!data || !data.trim()) {
+            var txt = row.IsApproved ? qnaResources.waitingVendor : qnaResources.notAnswered;
+            return '<span class="text-muted font-italic">' + txt + '</span>';
+        }
+        return data;
+    }
+
+    function renderActions(data, type, row, meta) {
+        var buttons = '';
+        
+        // Onay bekleyen soru için Onayla ve Reddet butonları
+        if (!row.IsApproved) {
+            buttons += '<button type="button" class="btn btn-sm btn-success qna-approve" data-id="' + row.Id + '" title="' + qnaResources.approve + '">' +
+                       '<i class="fas fa-check"></i></button> ';
+            buttons += '<button type="button" class="btn btn-sm btn-danger qna-reject" data-id="' + row.Id + '" title="' + qnaResources.reject + '">' +
+                       '<i class="fas fa-times"></i></button> ';
+        }
+
+        // Admin için Cevapla butonu (Artık her onaylı/onaysız soruda veya duruma göre eklenebilir, burada genel ekliyoruz)
+        buttons += '<button type="button" class="btn btn-sm btn-primary qna-answer" data-id="' + row.Id + '" data-answer="' + encodeURIComponent(row.AnswerText || '') + '" title="' + qnaResources.answerText + '">' +
+                   '<i class="fas fa-comment-dots"></i></button> ';
+
+        // Sil butonu
+        buttons += '<button type="button" class="btn btn-sm btn-danger qna-delete" data-id="' + row.Id + '" title="' + qnaResources.deleteText + '">' +
+                   '<i class="fas fa-trash-alt"></i></button>';
+
+        return buttons;
+    }
+
+    $(function() {
+        var token = $('input[name="__RequestVerificationToken"]').val();
+
+        function post(url, payload, callback) {
+            payload.__RequestVerificationToken = token;
+            $.ajax({
+                cache: false,
+                type: 'POST',
+                url: url,
+                data: payload,
+                success: function(response) {
+                    $('#questions-grid').DataTable().ajax.reload(null, false);
+                    if (callback) callback(response);
+                },
+                error: function(xhr) {
+                    alert(qnaResources.failed + ': ' + xhr.statusText);
+                }
+            });
+        }
+
+        $(document).on('click', '.qna-approve', function() {
+            post('@Url.Action("Approve", "ProductQuestionAdmin")', {
+                id: $(this).data('id'),
+                approved: true
+            });
+        });
+
+        $(document).on('click', '.qna-reject', function() {
+            if (!confirm(qnaResources.rejectConfirm)) return;
+            post('@Url.Action("Approve", "ProductQuestionAdmin")', {
+                id: $(this).data('id'),
+                approved: false
+            });
+        });
+
+        $(document).on('click', '.qna-delete', function() {
+            if (!confirm(qnaResources.deleteConfirm)) return;
+            post('@Url.Action("Delete", "ProductQuestionAdmin")', { id: $(this).data('id') });
+        });
+
+        // Cevaplama Modalını Açma
+        $(document).on('click', '.qna-answer', function() {
+            var id = $(this).data('id');
+            var currentAnswer = decodeURIComponent($(this).data('answer') || '');
+            $('#answer-question-id').val(id);
+            $('#answer-text-input').val(currentAnswer);
+            $('#answerModal').modal('show');
+        });
+
+        // Cevabı Kaydetme
+        $('#save-answer-btn').click(function() {
+            var id = $('#answer-question-id').val();
+            var answerText = $('#answer-text-input').val();
+
+            post('@Url.Action("Answer", "ProductQuestionAdmin")', {
+                id: id,
+                answerText: answerText
+            }, function() {
+                $('#answerModal').modal('hide');
+            });
+        });
+    });
+</script>

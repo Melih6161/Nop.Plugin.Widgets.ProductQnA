@@ -1,0 +1,191 @@
+@model ProductQuestionSearchModel
+
+@{
+    ViewBag.PageTitle = T("Widgets.ProductQnA.Vendor.List.PageTitle").Text;
+}
+
+<div class="content-header clearfix">
+    <h1 class="float-left">
+        @T("Widgets.ProductQnA.Vendor.List.PageTitle")
+    </h1>
+</div>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="form-horizontal">
+            <div class="cards-group">
+                <div class="card card-default card-search">
+                    <div class="card-body">
+                        <div class="row search-row opened" data-hideAttribute="VendorQuestionsSearchBlock">
+                            <div class="search-text">@T("Widgets.ProductQnA.Admin.Search")</div>
+                            <div class="icon-search"><i class="fas fa-search" aria-hidden="true"></i></div>
+                            <div class="icon-collapse"><i class="far fa-angle-up" aria-hidden="true"></i></div>
+                        </div>
+
+                        <div class="search-body">
+                            <div class="row">
+                                <div class="col-md-5">
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="SearchText" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-editor asp-for="SearchText" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-7">
+                                    <div class="form-group row">
+                                        <div class="col-md-4">
+                                            <nop-label asp-for="SearchAnsweredId" />
+                                        </div>
+                                        <div class="col-md-8">
+                                            <nop-select asp-for="SearchAnsweredId" asp-items="Model.AvailableAnsweredOptions" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="text-center col-12">
+                                    <button type="button" id="search-questions" class="btn btn-primary btn-search">
+                                        <i class="fas fa-search" aria-hidden="true"></i>
+                                        @T("Widgets.ProductQnA.Admin.Search")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-default">
+                    <div class="card-body">
+                        @await Html.PartialAsync("~/Areas/Admin/Views/Shared/Table.cshtml", new DataTablesModel
+                        {
+                            Name = "questions-grid",
+                            UrlRead = new DataUrl("List", "VendorProductQuestion", null),
+                            SearchButtonId = "search-questions",
+                            Length = Model.PageSize,
+                            LengthMenu = Model.AvailablePageSizes,
+                            Filters = new List<FilterParameter>
+                            {
+                                new FilterParameter(nameof(Model.SearchText)),
+                                new FilterParameter(nameof(Model.SearchAnsweredId))
+                            },
+                            ColumnCollection = new List<ColumnProperty>
+                            {
+                                new ColumnProperty(nameof(ProductQuestionModel.ProductName))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Product").Text,
+                                    Width = "180"
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.QuestionText))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Question").Text,
+                                    Encode = false
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.AnswerText))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Answer").Text,
+                                    Encode = false,
+                                    Render = new RenderCustom("renderAnswer")
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.CreatedOn))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.CreatedOn").Text,
+                                    Width = "140",
+                                    Render = new RenderDate()
+                                },
+                                new ColumnProperty(nameof(ProductQuestionModel.Id))
+                                {
+                                    Title = T("Widgets.ProductQnA.Admin.Fields.Actions").Text,
+                                    Width = "100",
+                                    ClassName = NopColumnClassDefaults.Button,
+                                    Render = new RenderCustom("renderActions")
+                                }
+                            }
+                        })
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="answer-modal" tabindex="-1" role="dialog" aria-labelledby="answer-modal-label">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="answer-modal-label">@T("Widgets.ProductQnA.Admin.AnswerModal.Title")</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Kapat">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted" id="answer-modal-question"></p>
+                <input type="hidden" id="answer-modal-id" />
+                <textarea id="answer-modal-text" class="form-control" rows="4"
+                          placeholder="@T("Widgets.ProductQnA.Admin.AnswerModal.Placeholder")"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">@T("Widgets.ProductQnA.Admin.AnswerModal.Cancel")</button>
+                <button type="button" class="btn btn-primary" id="answer-modal-save">@T("Widgets.ProductQnA.Admin.AnswerModal.Save")</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script asp-location="Footer">
+    var qnaResources = {
+        notAnswered: '@T("Widgets.ProductQnA.Admin.NotAnswered")',
+        answer: '@T("Widgets.ProductQnA.Admin.Answer")',
+        edit: '@T("Widgets.ProductQnA.Vendor.EditAnswer")',
+        failed: '@T("Widgets.ProductQnA.Admin.Failed")'
+    };
+
+    function renderAnswer(data, type, row, meta) {
+        if (!data || !data.trim()) {
+            return '<span class="text-muted font-italic">' + qnaResources.notAnswered + '</span>';
+        }
+        return data;
+    }
+
+    function renderActions(data, type, row, meta) {
+        var title = row.IsAnswered ? qnaResources.edit : qnaResources.answer;
+        var cls = row.IsAnswered ? 'btn-secondary' : 'btn-info';
+        return '<button type="button" class="btn btn-sm ' + cls + ' qna-answer" data-id="' + row.Id + '" title="' + title + '">' +
+               '<i class="fas fa-reply"></i></button>';
+    }
+
+    $(function() {
+        var token = $('input[name="__RequestVerificationToken"]').val();
+
+        $(document).on('click', '.qna-answer', function() {
+            var row = $('#questions-grid').DataTable().row($(this).closest('tr')).data();
+            $('#answer-modal-id').val($(this).data('id'));
+            $('#answer-modal-question').text(row.QuestionText);
+            $('#answer-modal-text').val(row.AnswerText || '');
+            $('#answer-modal').modal('show');
+        });
+
+        $('#answer-modal-save').on('click', function() {
+            $.ajax({
+                cache: false,
+                type: 'POST',
+                url: '@Url.Action("Answer", "VendorProductQuestion")',
+                data: {
+                    id: $('#answer-modal-id').val(),
+                    answerText: $('#answer-modal-text').val(),
+                    __RequestVerificationToken: token
+                },
+                success: function() {
+                    $('#answer-modal').modal('hide');
+                    $('#questions-grid').DataTable().ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    alert(qnaResources.failed + ': ' + xhr.statusText);
+                }
+            });
+        });
+    });
+</script>
